@@ -2,11 +2,10 @@
    覆盖施工单红线：全勤显式排除温项 / 日期本地日（修 UTC bug）/ 每日上限 10 + 超期降档 /
    leech 规则 / learned 分离另设 reviewCount / .ci-grid 五印布局 / 无到期显示距离下次 N 天 */
 import { chromium } from 'playwright-core';
-import fs from 'node:fs';
+import { chromeOptions, artifactDirectory, indexUrl } from './test-paths.mjs';
 
-const OUT = 'D:/AgentHub/agent-bridge/out/review-fix';
-fs.mkdirSync(OUT, { recursive: true });
-const URL_ = 'file:///D:/ZCode/小程序/xijiangyue/index.html';
+const OUT = artifactDirectory('review-fix');
+const URL_ = indexUrl;
 
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => {
@@ -14,7 +13,7 @@ const ok = (n, c, extra) => {
   else { fail++; console.log('  ✗ ' + n + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); }
 };
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ ...chromeOptions, headless: true });
 async function open(fixedTime) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
@@ -95,9 +94,9 @@ console.log('\n=== 3. 全勤排除温 / learned 分离 ===');
     checkin = null; renderCheckin();
     // 勾满四项（不含温）
     ['read', 'watch', 'know', 'memory'].forEach(k => toggleCheckin(k));
-    return { learned: progress.learned, streak: progress.streak, sub: document.querySelector('.ci-sub').textContent };
+    return { learned: progress.learned, streak: progress.streak, sub: document.querySelector('.ci-sub').textContent, encouragement: document.querySelector('.ci-encourage').textContent };
   });
-  ok('S1 四项全勤（不含温）→ 满勤文案出现', /今日已全部完成/.test(r0.sub), r0.sub);
+  ok('S1 四项全勤（不含温）→ 满勤文案出现', r0.sub.includes('4/5') && /四项已满勤/.test(r0.encouragement), r0);
   ok('S2 四项各 +1 learned = 104', r0.learned === 104, r0);
 
   const r1 = await page.evaluate(() => {
@@ -113,9 +112,9 @@ console.log('\n=== 3. 全勤排除温 / learned 分离 ===');
     localStorage.removeItem('shiyun_checkin');
     checkin = null; renderCheckin();
     ['read', 'watch', 'know', 'review'].forEach(k => toggleCheckin(k));
-    return { sub: document.querySelector('.ci-sub').textContent, album: (JSON.parse(localStorage.getItem('shiyun_album') || '[]')).length };
+    return { sub: document.querySelector('.ci-sub').textContent, encouragement: document.querySelector('.ci-encourage').textContent, album: (JSON.parse(localStorage.getItem('shiyun_album') || '[]')).length };
   });
-  ok('S5 缺必做项时（勾了温）不算满勤', !/今日已全部完成/.test(r2.sub), r2.sub);
+  ok('S5 缺必做项时（勾了温）不算满勤', r2.sub.includes('4/5') && /还差\s*1\s*项/.test(r2.encouragement), r2);
   ok('S6 未收印（印谱不因温项满勤）', r2.album === 0, r2);
   await page.screenshot({ path: OUT + '/3-review-excluded.png' });
   await ctx.close();

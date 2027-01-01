@@ -8,24 +8,20 @@
    基线比对：BASE_HTML=<基线版 index.html 的**绝对路径**> node tests/r7-texture-test.mjs
             §D1「零增删」三档锚点：给了 BASE_HTML → 与基线逐项 diff（最硬）；
             只给 POEMS_COUNT=<n> → 锁该篇数；两者都没有 → SKIP，不伪装 PASS。
-            （相对路径会被拼成 file:///_bak… 而 ERR_FILE_NOT_FOUND，务必绝对路径）
+            相对路径以命令的工作目录为基准，也可传 file: URL。
 
-   环境注记：本机 C 盘满载，chromium.launch() 会被 SIGTERM 连杀，
-   故改用 launchPersistentContext(userDataDir 落 D 盘) + TMPDIR 指向 D 盘。
+   浏览器使用本次运行独立的临时 profile。
 */
-process.env.TMPDIR = process.env.TMPDIR || 'D:/AgentHub/tmp';
-process.env.TEMP = process.env.TEMP || 'D:/AgentHub/tmp';
-process.env.TMP = process.env.TMP || 'D:/AgentHub/tmp';
 
 import { chromium } from 'playwright-core';
+import { chromeOptions, pageUrl } from './test-paths.mjs';
 
 /* 被测地址。TEST_HTML 只供**反向注入**用（把一个故意破掉的副本喂给同一套判据，
    证明判据仍会红），正常跑不要设 —— 设了就是换了被测物，判据再绿也不代表产品是绿的。
    给了就在开头打印出来，不做暗箱。 */
 const TEST_HTML = process.env.TEST_HTML || '';
-const URL_ = TEST_HTML || 'file:///D:/ZCode/小程序/xijiangyue/index.html';
+const URL_ = pageUrl(TEST_HTML);
 const BASE = process.env.BASE_HTML || '';
-const PROFILE = 'D:/AgentHub/tmp/chrome-r7-test';
 
 let pass = 0, fail = 0, skip = 0;
 const ok = (n, c, extra) => {
@@ -53,8 +49,8 @@ const POEMS_COUNT_ENV = (() => {
   return n;
 })();
 
-const browser = await chromium.launchPersistentContext(PROFILE, {
-  channel: 'chrome', args: ['--no-sandbox'], viewport: { width: 390, height: 844 },
+const browser = await chromium.launchPersistentContext('', {
+  ...chromeOptions, args: ['--no-sandbox'], viewport: { width: 390, height: 844 },
 });
 
 async function freshPage(seed) {
@@ -673,7 +669,7 @@ console.log('\n§D 硬验收门');
   /* 「零增删」期望值三档锚点：BASE 基线 > POEMS_COUNT 环境变量 > 无参照物则 SKIP。
      不复用同一条判据两次：BASE 模式下这里就是那条基线断言本身，不额外叠一条重复的。 */
   if (BASE) {
-    const base = await read('file:///' + BASE.replace(/\\/g, '/'));
+    const base = await read(pageUrl(BASE));
     ok('POEMS 篇数 与 round6 基线一致（零增删）', cur.n === base.n, { cur: cur.n, base: base.n });
     ok('POEMS 正文哈希 与 round6 基线逐字一致', cur.hash === base.hash, { cur: cur.hash, base: base.hash });
     ok('POEMS id 序列 与 round6 基线完全一致',

@@ -2,11 +2,10 @@
    mock window.speechSynthesis（Chrome 原型只读 accessor，必须 defineProperty 遮蔽）。
    截图 out/tts-fix/（png 不入库）。 */
 import { chromium } from 'playwright-core';
-import fs from 'node:fs';
+import { chromeOptions, artifactDirectory, indexUrl } from './test-paths.mjs';
 
-const OUT = 'D:/AgentHub/agent-bridge/out/tts-fix';
-fs.mkdirSync(OUT, { recursive: true });
-const URL_ = 'file:///D:/ZCode/小程序/xijiangyue/index.html';
+const OUT = artifactDirectory('tts-fix');
+const URL_ = indexUrl;
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => {
@@ -38,7 +37,7 @@ const V_MULTI = `[
   { lang:'zh-CN', name:'Xiaoxiao Online' }
 ]`;
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ ...chromeOptions, headless: true });
 async function open(voicesJson) {
   const ctx = await browser.newContext();
   await ctx.addInitScript(MOCK_HEAD(voicesJson));
@@ -58,8 +57,11 @@ async function runRound(tag, voicesJson) {
   await page.evaluate((id) => openDetail(id), shanxingId);
   await page.waitForTimeout(400);
   const lineCount = await page.evaluate((id) => POEMS.find(x => x.id === id).lines.length, shanxingId);
-  const vlineCount = await page.locator('.vline').count();
-  ok('A1 详情页竖排行数 = 数据行数', vlineCount === lineCount, { vlineCount, lineCount });
+  // A long source line may occupy several visual columns; data-li identifies its TTS line.
+  const lineIds = await page.locator('#view-detail .vline').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-li')));
+  const groups = lineIds.filter((id, i) => i === 0 || id !== lineIds[i - 1]);
+  ok('A1 每一数据行均有连续、顺序正确的可朗读列', groups.length === lineCount
+    && groups.every((id, i) => id === String(i)), { lineIds, lineCount });
 
   await page.locator('#view-detail .read-btn').first().click();
   await page.waitForTimeout(100);
@@ -80,11 +82,11 @@ async function runRound(tag, voicesJson) {
 
   await page.locator('#view-detail .read-btn').first().click();
   await page.waitForTimeout(80);
-  await page.locator('.vline').nth(lineCount - 1).click();
+  await page.locator(`#view-detail .vline[data-li="${lineCount - 1}"]`).first().click();
   await page.waitForTimeout(700);
   const s2 = await page.evaluate(() => window.__tts);
   const tail = s2.spoken.slice(-3);
-  ok('A9 单句循环：末句重复播报', tail.filter(x => x.text === s2.spoken[s2.spoken.length - 1].text).length >= 2, tail);
+  ok('A9 单句循环：末句重复播报', tail.filter(x => x.text === s1.spoken[lineCount - 1].text).length >= 2, tail);
   await page.locator('.vline').nth(0).click();
   await page.waitForTimeout(500);
   const s3 = await page.evaluate(() => window.__tts);

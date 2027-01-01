@@ -9,7 +9,8 @@
     "review": "node review-test.mjs",
     "audit": "node audit-tts-rhyme.mjs",
     "r7": "node r7-texture-test.mjs",
-    "all": "node tts-test-v2.mjs && node tts-test-v3.mjs && node review-test.mjs && node audit-tts-rhyme.mjs && node r7-texture-test.mjs"
+    "all": "npm run paths && node tts-test-v2.mjs && node tts-test-v3.mjs && node review-test.mjs && node audit-tts-rhyme.mjs && node r7-texture-test.mjs",
+    "paths": "node --test test-paths.test.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.48.0"

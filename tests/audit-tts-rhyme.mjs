@@ -1,9 +1,9 @@
 /* 全量语料审计：验证「麻韵证据排除斜」后，斜改写 12 → 10，且 2 处误伤已消除 */
 import { chromium } from 'playwright-core';
-import path from 'node:path';
+import { chromeOptions, indexUrl } from './test-paths.mjs';
 
-const HTML = 'file:///D:/ZCode/小程序/xijiangyue/index.html';
-const browser = await chromium.launch({ channel: 'chrome', headless: true,
+const HTML = indexUrl;
+const browser = await chromium.launch({ ...chromeOptions, headless: true,
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });
 const page = await browser.newPage();
 await page.route('**/*', r => (r.request().url().startsWith('file://') ? r.continue() : r.abort()));

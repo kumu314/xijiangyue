@@ -2,11 +2,10 @@
    覆盖施工单红线：全勤显式排除温项 / 日期本地日（修 UTC bug）/ 每日上限 10 + 超期降档 /
    leech 规则 / learned 分离另设 reviewCount / .ci-grid 五印布局 / 无到期显示距离下次 N 天 */
 import { chromium } from 'playwright-core';
-import fs from 'node:fs';
+import { chromeOptions, artifactDirectory, indexUrl } from './test-paths.mjs';
 
-const OUT = 'D:/AgentHub/agent-bridge/out/review-fix';
-fs.mkdirSync(OUT, { recursive: true });
-const URL_ = 'file:///D:/ZCode/小程序/xijiangyue/index.html';
+const OUT = artifactDirectory('review-fix');
+const URL_ = indexUrl;
 
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => {
@@ -14,7 +13,7 @@ const ok = (n, c, extra) => {
   else { fail++; console.log('  ✗ ' + n + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); }
 };
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ ...chromeOptions, headless: true });
 async function open(fixedTime) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();

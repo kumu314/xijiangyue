@@ -4,14 +4,13 @@
    ④ 竖排区自适应收高：短诗不再留 43%~64% 空白；scrollHeight<=clientHeight（无裁切）
    ⑤ 特大+松档「兮」断点：fragLine('目眇眇兮愁予',4) = 目眇眇兮/愁予
    自证纪律：每档打印实际生效参数（--reader-fs / 容器高度） */
-process.env.TMPDIR = process.env.TMPDIR || 'D:/AgentHub/tmp';
-import pw from 'file:///D:/ZCode/%E5%B0%8F%E7%A8%8B%E5%BA%8F/xijiangyue/tests/node_modules/playwright-core/index.mjs';
-const { chromium } = pw;
-const FILE = 'file:///D:/ZCode/%E5%B0%8F%E7%A8%8B%E5%BA%8F/xijiangyue/index.html';
+import { chromium } from 'playwright-core';
+import { chromeOptions, indexUrl } from './test-paths.mjs';
+const FILE = indexUrl;
 const R = [];
 const ok = (n, c, d) => { R.push([c?'PASS':'FAIL', n, d===undefined?'':String(d)]); if(!c) process.exitCode=1; };
 
-const browser = await chromium.launch({ channel:'chrome', headless:true });
+const browser = await chromium.launch({ ...chromeOptions, headless:true });
 const page = await browser.newPage({ viewport:{ width:390, height:844 } });
 const errs = [];
 page.on('pageerror', e=>errs.push(String(e)));

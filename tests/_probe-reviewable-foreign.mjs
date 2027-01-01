@@ -1,12 +1,9 @@
 /* 探针：web reviewable 对 category==='外国诗' 的漏挡实测（只读，不改产品） */
-process.env.TMPDIR = process.env.TMPDIR || 'D:/AgentHub/tmp';
-process.env.TEMP = process.env.TEMP || 'D:/AgentHub/tmp';
-process.env.TMP = process.env.TMP || 'D:/AgentHub/tmp';
 import { chromium } from 'playwright-core';
-const PROFILE = 'D:/AgentHub/tmp/chrome-r8-test';
-const URL_ = process.env.TEST_HTML || 'file:///D:/ZCode/小程序/xijiangyue/index.html';
-const browser = await chromium.launchPersistentContext(PROFILE, {
-  channel: 'chrome', args: ['--no-sandbox'], viewport: { width: 390, height: 844 },
+import { chromeOptions, pageUrl } from './test-paths.mjs';
+const URL_ = pageUrl(process.env.TEST_HTML);
+const browser = await chromium.launchPersistentContext('', {
+  ...chromeOptions, args: ['--no-sandbox'], viewport: { width: 390, height: 844 },
 });
 const page = await browser.newPage();
 await page.goto(URL_, { waitUntil: 'domcontentloaded' });

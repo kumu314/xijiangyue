@@ -1,12 +1,11 @@
 /* 西江阅 #54 P1-TTS 尾巴三项 · 行为断言
    ①句间短停顿（呼吸感）②iOS 首次 speak user-gesture 解锁 ③可插拔适配层（微信 webview 留位） */
 import { chromium } from 'playwright-core';
-import fs from 'node:fs';
+import { chromeOptions, artifactDirectory, indexUrl } from './test-paths.mjs';
 
-const OUT = 'D:/AgentHub/agent-bridge/out/tts-fix';
-fs.mkdirSync(OUT, { recursive: true });
-const URL_ = 'file:///D:/ZCode/小程序/xijiangyue/index.html';
-const HTML = 'D:/ZCode/小程序/xijiangyue/index.html';
+const OUT = artifactDirectory('tts-fix');
+const URL_ = indexUrl;
+let inlineScripts = '';
 
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => {
@@ -34,7 +33,7 @@ try { delete window.SpeechSynthesisUtterance; } catch(e) {}
 Object.defineProperty(window, 'speechSynthesis', { configurable: true, get(){ return undefined; } });
 `;
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ ...chromeOptions, headless: true });
 async function open(initScript) {
   const ctx = await browser.newContext();
   await ctx.addInitScript(initScript);
@@ -103,12 +102,12 @@ console.log('\n=== ③ 适配层（微信 webview 无 Web Speech） ===');
   const a = await page.evaluate(() => ({
     supported: TTS.supported(),
     name: TTS.name,
-    voices: TTS.getVoices().length,
+    voices: TTS.getVoices(),
     cancelOk: (() => { try { TTS.cancel(); return true; } catch (e) { return String(e); } })(),
     unlockOk: TTS.unlock(),
   }));
   ok('A1 无 Web Speech 时 TTS.supported() = false', a.supported === false, a);
-  ok('A2 getVoices 降级返回空数组（不抛错）', Array.isArray(a.voices === 0 ? [] : []) && a.voices === 0, a);
+  ok('A2 getVoices 降级返回空数组（不抛错）', Array.isArray(a.voices) && a.voices.length === 0, a);
   ok('A3 cancel() 降级安全（不抛错）', a.cancelOk === true, a);
   ok('A4 unlock() 降级返回 false（不抛错）', a.unlockOk === false, a);
   const b = await page.evaluate(() => {
@@ -119,6 +118,9 @@ console.log('\n=== ③ 适配层（微信 webview 无 Web Speech） ===');
   });
   ok('A5 不支持环境下 readAloud 不抛错', b.err === null, b);
   ok('A6 给出明确提示（不静默无声）', /不支持朗读/.test(b.toastTxt || ''), b.toastTxt);
+  inlineScripts = await page.evaluate(() => Array.from(document.scripts)
+    .filter(s => !s.src && ['', 'text/javascript', 'application/javascript', 'module'].includes(s.type))
+    .map(s => s.textContent).join('\n'));
   await page.screenshot({ path: OUT + '/adapter-noapi.png' });
   await ctx.close();
 }
@@ -126,8 +128,7 @@ console.log('\n=== ③ 适配层（微信 webview 无 Web Speech） ===');
 /* ===== 静态：适配层收口（业务代码不得直调 window.speechSynthesis） ===== */
 console.log('\n=== 静态检查：适配层收口 ===');
 {
-  const src = fs.readFileSync(HTML, 'utf8');
-  const script = (src.match(/<script>([\s\S]*?)<\/script>/) || [])[1] || '';
+  const script = inlineScripts;
   const lines = script.split('\n');
   let start = -1, end = -1;
   lines.forEach((l, i) => {
@@ -140,7 +141,7 @@ console.log('\n=== 静态检查：适配层收口 ===');
     if (/\/\//.test(l.split('window.speechSynthesis')[0] || '')) return; // 跳过注释行
     if (l.includes('window.speechSynthesis')) bad.push(i + 1);
   });
-  ok(`S1 适配层之外无 window.speechSynthesis 直调（层内 ${start}-${end} 行豁免）`, bad.length === 0, bad);
+  ok(`S1 适配层之外无 window.speechSynthesis 直调（层内 ${start}-${end} 行豁免）`, start >= 0 && end > start && bad.length === 0, bad);
   const hasAll = ['const TTS={', 'supported(){', 'cancel(){', 'getVoices(){', 'onVoicesChanged(', 'speak(u){', 'unlock(){']
     .every(k => script.includes(k));
   ok('S2 适配层接口齐全（supported/cancel/getVoices/onVoicesChanged/speak/unlock）', hasAll);

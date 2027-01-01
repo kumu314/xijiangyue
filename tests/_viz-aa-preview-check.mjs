@@ -1,9 +1,12 @@
 // 验证 out/viz-aa-preview-20261126.html 真实渲染：卡片数 / 读数文本 / 控制台错误
 import { chromium } from 'playwright-core';
+import { chromeOptions, pageUrl } from './test-paths.mjs';
 
-const url = 'file:///D:/ZCode/小程序/xijiangyue/out/viz-aa-preview-20261126.html';
-const browser = await chromium.launchPersistentContext('D:/AgentHub/tmp/chrome-r8-pixel', {
-  channel: 'chrome', args: ['--no-sandbox'], viewport: { width: 1000, height: 900 },
+// An optional generated preview, not a tracked application asset.
+const url = process.env.PREVIEW_HTML ? pageUrl(process.env.PREVIEW_HTML)
+  : new URL('../out/viz-aa-preview-20261126.html', import.meta.url).href;
+const browser = await chromium.launchPersistentContext('', {
+  ...chromeOptions, args: ['--no-sandbox'], viewport: { width: 1000, height: 900 },
 });
 const page = await browser.newPage();
 const errs = [];

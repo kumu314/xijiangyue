@@ -12,18 +12,14 @@
    反向注入：TEST_HTML=<故意破坏的副本绝对路径> node tests/r8-minimal-test.mjs
              TEST_HTML 只为证明判据仍会红，正常验收绝不设它。
 
-   启动方式复用 r7-texture-test.mjs：launchPersistentContext + profile/TMP 落 D 盘
-   （本机 C 盘紧张，chromium.launch() 会被 SIGTERM 连杀）。
+   浏览器使用本次运行独立的临时 profile。
 */
-process.env.TMPDIR = process.env.TMPDIR || 'D:/AgentHub/tmp';
-process.env.TEMP = process.env.TEMP || 'D:/AgentHub/tmp';
-process.env.TMP = process.env.TMP || 'D:/AgentHub/tmp';
 
 import { chromium } from 'playwright-core';
+import { chromeOptions, pageUrl } from './test-paths.mjs';
 
 const TEST_HTML = process.env.TEST_HTML || '';
-const URL_ = TEST_HTML || 'file:///D:/ZCode/小程序/xijiangyue/index.html';
-const PROFILE = 'D:/AgentHub/tmp/chrome-r8-test';
+const URL_ = pageUrl(TEST_HTML);
 
 let pass = 0, fail = 0;
 const ok = (n, c, extra) => {
@@ -43,8 +39,8 @@ function ratio(hex1, hex2) {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-const browser = await chromium.launchPersistentContext(PROFILE, {
-  channel: 'chrome', args: ['--no-sandbox'], viewport: { width: 390, height: 844 },
+const browser = await chromium.launchPersistentContext('', {
+  ...chromeOptions, args: ['--no-sandbox'], viewport: { width: 390, height: 844 },
 });
 
 async function fresh(seed) {

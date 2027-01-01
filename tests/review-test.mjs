@@ -94,9 +94,9 @@ console.log('\n=== 3. 全勤排除温 / learned 分离 ===');
     checkin = null; renderCheckin();
     // 勾满四项（不含温）
     ['read', 'watch', 'know', 'memory'].forEach(k => toggleCheckin(k));
-    return { learned: progress.learned, streak: progress.streak, sub: document.querySelector('.ci-sub').textContent };
+    return { learned: progress.learned, streak: progress.streak, sub: document.querySelector('.ci-sub').textContent, encouragement: document.querySelector('.ci-encourage').textContent };
   });
-  ok('S1 四项全勤（不含温）→ 满勤文案出现', /今日已全部完成/.test(r0.sub), r0.sub);
+  ok('S1 四项全勤（不含温）→ 满勤文案出现', r0.sub.includes('4/5') && /四项已满勤/.test(r0.encouragement), r0);
   ok('S2 四项各 +1 learned = 104', r0.learned === 104, r0);
 
   const r1 = await page.evaluate(() => {
@@ -112,9 +112,9 @@ console.log('\n=== 3. 全勤排除温 / learned 分离 ===');
     localStorage.removeItem('shiyun_checkin');
     checkin = null; renderCheckin();
     ['read', 'watch', 'know', 'review'].forEach(k => toggleCheckin(k));
-    return { sub: document.querySelector('.ci-sub').textContent, album: (JSON.parse(localStorage.getItem('shiyun_album') || '[]')).length };
+    return { sub: document.querySelector('.ci-sub').textContent, encouragement: document.querySelector('.ci-encourage').textContent, album: (JSON.parse(localStorage.getItem('shiyun_album') || '[]')).length };
   });
-  ok('S5 缺必做项时（勾了温）不算满勤', !/今日已全部完成/.test(r2.sub), r2.sub);
+  ok('S5 缺必做项时（勾了温）不算满勤', r2.sub.includes('4/5') && /还差\s*1\s*项/.test(r2.encouragement), r2);
   ok('S6 未收印（印谱不因温项满勤）', r2.album === 0, r2);
   await page.screenshot({ path: OUT + '/3-review-excluded.png' });
   await ctx.close();
